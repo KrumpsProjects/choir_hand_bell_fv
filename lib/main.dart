@@ -1,0 +1,305 @@
+import 'dart:async';
+import 'package:material_ui/material_ui.dart';
+import 'models/swing_direction.dart';
+import 'services/swing_detector.dart';
+import 'services/audio_manager.dart';
+import 'ui/theme.dart';
+import 'ui/widgets/direction_card.dart';
+import 'ui/widgets/motion_dashboard.dart';
+import 'ui/widgets/phone_diagram_widget.dart';
+import 'ui/widgets/touch_swing_pad.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const ChoirHandBellApp());
+}
+
+class ChoirHandBellApp extends StatelessWidget {
+  const ChoirHandBellApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Choir Hand Bell',
+      debugShowCheckedModeBanner: false,
+      theme: HandbellTheme.darkTheme,
+      home: const HandbellHomePage(),
+    );
+  }
+}
+
+class HandbellHomePage extends StatefulWidget {
+  const HandbellHomePage({super.key});
+
+  @override
+  State<HandbellHomePage> createState() => _HandbellHomePageState();
+}
+
+class _HandbellHomePageState extends State<HandbellHomePage> {
+  final AudioManager _audioManager = AudioManager();
+  late final SwingDetector _swingDetector;
+
+  MotionData? _currentMotion;
+  SwingTriggerEvent? _lastTrigger;
+  SwingDirection? _activeHighlightDirection;
+  Timer? _highlightTimer;
+
+  bool _isSensorAvailable = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _swingDetector = SwingDetector(
+      activationThresh: 15.0,
+      minSwingPeak: 20.0,
+      hardSwingPeak: 100.0,
+      stopRatio: 0.70,
+    );
+
+    _initAppServices();
+  }
+
+  Future<void> _initAppServices() async {
+    await _audioManager.init();
+
+    _swingDetector.onSwingTriggered = _handleSwingTriggered;
+    _swingDetector.onMotionUpdated = (motion) {
+      if (mounted) {
+        setState(() {
+          _currentMotion = motion;
+          if (motion.magnitude > 1.0 && !_isSensorAvailable) {
+            _isSensorAvailable = true;
+          }
+        });
+      }
+    };
+
+    _swingDetector.startListening();
+  }
+
+  void _handleSwingTriggered(SwingTriggerEvent event) {
+    // Play sound sample
+    _audioManager.triggerSwingSound(event.direction, event.intensity);
+
+    if (mounted) {
+      setState(() {
+        _lastTrigger = event;
+        _activeHighlightDirection = event.direction;
+      });
+
+      // Clear visual glow after 400ms
+      _highlightTimer?.cancel();
+      _highlightTimer = Timer(const Duration(milliseconds: 400), () {
+        if (mounted) {
+          setState(() {
+            _activeHighlightDirection = null;
+          });
+        }
+      });
+    }
+  }
+
+  void _handleManualSwipeSwing(SwingDirection direction, double intensity) {
+    _swingDetector.triggerManualSwing(direction, intensity);
+  }
+
+  void _showSettingsDialog() {
+    double tempActivation = _swingDetector.activationThresh;
+    double tempMinPeak = _swingDetector.minSwingPeak;
+    double tempStopRatio = _swingDetector.stopRatio;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: HandbellTheme.cardSurface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: const BorderSide(color: HandbellTheme.cardBorder),
+              ),
+              title: Row(
+                children: [
+                  const Icon(Icons.tune_rounded, color: HandbellTheme.goldAccent),
+                  const SizedBox(width: 8),
+                  const Text('Motion Sensitivity', style: TextStyle(color: Colors.white)),
+                ],
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Activation Threshold (m/s²)',
+                        style: TextStyle(fontSize: 12, color: Colors.white70)),
+                    Slider(
+                      value: tempActivation,
+                      min: 5.0,
+                      max: 40.0,
+                      divisions: 35,
+                      activeColor: HandbellTheme.goldAccent,
+                      label: tempActivation.toStringAsFixed(1),
+                      onChanged: (val) {
+                        setDialogState(() => tempActivation = val);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+
+                    const Text('Minimum Swing Peak (m/s²)',
+                        style: TextStyle(fontSize: 12, color: Colors.white70)),
+                    Slider(
+                      value: tempMinPeak,
+                      min: 10.0,
+                      max: 60.0,
+                      divisions: 50,
+                      activeColor: HandbellTheme.goldAccent,
+                      label: tempMinPeak.toStringAsFixed(1),
+                      onChanged: (val) {
+                        setDialogState(() => tempMinPeak = val);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+
+                    const Text('Braking Stop Ratio',
+                        style: TextStyle(fontSize: 12, color: Colors.white70)),
+                    Slider(
+                      value: tempStopRatio,
+                      min: 0.40,
+                      max: 0.90,
+                      divisions: 50,
+                      activeColor: HandbellTheme.goldAccent,
+                      label: tempStopRatio.toStringAsFixed(2),
+                      onChanged: (val) {
+                        setDialogState(() => tempStopRatio = val);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: HandbellTheme.goldAccent,
+                    foregroundColor: Colors.black,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _swingDetector.activationThresh = tempActivation;
+                      _swingDetector.minSwingPeak = tempMinPeak;
+                      _swingDetector.stopRatio = tempStopRatio;
+                    });
+                    Navigator.pop(context);
+                  },
+                  child: const Text('Save Settings', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _highlightTimer?.cancel();
+    _swingDetector.dispose();
+    _audioManager.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          'Choir Hand Bell',
+          style: HandbellTheme.scriptHeaderStyle,
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.tune_rounded, color: HandbellTheme.goldAccent),
+            tooltip: 'Sensitivity Settings',
+            onPressed: _showSettingsDialog,
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Direction Diagram Visual
+              PhoneDiagramWidget(
+                activeDirection: _activeHighlightDirection,
+              ),
+
+              // Directional Note Selector Cards
+              DirectionCard(
+                direction: SwingDirection.side,
+                selectedNote: _audioManager.sideNote,
+                isTriggered: _activeHighlightDirection == SwingDirection.side,
+                onNoteChanged: (newNote) {
+                  if (newNote != null) {
+                    setState(() {
+                      _audioManager.setNoteForDirection(SwingDirection.side, newNote);
+                    });
+                  }
+                },
+                onTestPressed: () => _audioManager.testNoteSound(_audioManager.sideNote),
+              ),
+
+              DirectionCard(
+                direction: SwingDirection.forward,
+                selectedNote: _audioManager.forwardNote,
+                isTriggered: _activeHighlightDirection == SwingDirection.forward,
+                onNoteChanged: (newNote) {
+                  if (newNote != null) {
+                    setState(() {
+                      _audioManager.setNoteForDirection(SwingDirection.forward, newNote);
+                    });
+                  }
+                },
+                onTestPressed: () => _audioManager.testNoteSound(_audioManager.forwardNote),
+              ),
+
+              DirectionCard(
+                direction: SwingDirection.backward,
+                selectedNote: _audioManager.backwardNote,
+                isTriggered: _activeHighlightDirection == SwingDirection.backward,
+                onNoteChanged: (newNote) {
+                  if (newNote != null) {
+                    setState(() {
+                      _audioManager.setNoteForDirection(SwingDirection.backward, newNote);
+                    });
+                  }
+                },
+                onTestPressed: () => _audioManager.testNoteSound(_audioManager.backwardNote),
+              ),
+
+              // Touch & Swipe Bell Simulator
+              TouchSwingPad(
+                onSwipeSwing: _handleManualSwipeSwing,
+              ),
+
+              // Motion & Accelerometer Dashboard
+              MotionDashboard(
+                motionData: _currentMotion,
+                lastTrigger: _lastTrigger,
+                isSensorActive: _isSensorAvailable || _swingDetector.isListening,
+              ),
+
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
