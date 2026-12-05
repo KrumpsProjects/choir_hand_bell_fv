@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:js_interop';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 @JS('window.webAudioEngine.init')
 external void _initWebAudio();
 
-@JS('window.webAudioEngine.loadBuffer')
-external void _loadWebBuffer(JSString key, JSString url);
+@JS('window.webAudioEngine.loadBufferBytes')
+external void _loadWebBufferBytes(JSString key, JSUint8Array bytes);
 
 @JS('window.webAudioEngine.play')
 external void _playWebBuffer(JSString key, JSNumber volume);
@@ -15,11 +18,14 @@ void initWebAudioEngine() {
   } catch (_) {}
 }
 
-void preloadWebNote(String key, String assetPath) {
+Future<void> preloadWebNote(String key, String assetPath) async {
   try {
-    final url = 'assets/$assetPath';
-    _loadWebBuffer(key.toJS, url.toJS);
-  } catch (_) {}
+    final ByteData data = await rootBundle.load('assets/$assetPath');
+    final Uint8List bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    _loadWebBufferBytes(key.toJS, bytes.toJS);
+  } catch (e) {
+    debugPrint('preloadWebNote error for $key ($assetPath): $e');
+  }
 }
 
 void playWebNote(String key, double volume) {

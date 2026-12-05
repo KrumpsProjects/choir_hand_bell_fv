@@ -1,3 +1,3 @@
 void initWebAudioEngine() {}
-void preloadWebNote(String key, String assetPath) {}
+Future<void> preloadWebNote(String key, String assetPath) async {}
 void playWebNote(String key, double volume) {}

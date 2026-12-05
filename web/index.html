@@ -46,21 +46,24 @@
           this.ctx.resume();
         }
       },
-      loadBuffer: function(key, url) {
+      loadBufferBytes: function(key, uint8Array) {
         var self = this;
         if (!self.ctx) self.init();
         if (self.buffers[key]) return; // Already in RAM
-        fetch(url)
-          .then(function(res) { return res.arrayBuffer(); })
-          .then(function(data) {
-            if (self.ctx) {
-              self.ctx.decodeAudioData(data, function(buffer) {
-                self.buffers[key] = buffer;
-                console.log('Web Audio RAM decoded note:', key);
-              });
-            }
-          })
-          .catch(function(err) { console.log('Web Audio load err:', key, err); });
+
+        try {
+          var arrayBuffer = uint8Array.buffer.slice(uint8Array.byteOffset, uint8Array.byteOffset + uint8Array.byteLength);
+          if (self.ctx) {
+            self.ctx.decodeAudioData(arrayBuffer, function(buffer) {
+              self.buffers[key] = buffer;
+              console.log('Web Audio RAM decoded note from rootBundle:', key);
+            }, function(err) {
+              console.log('Web Audio decodeAudioData error for:', key, err);
+            });
+          }
+        } catch (e) {
+          console.log('Web Audio loadBufferBytes exception:', key, e);
+        }
       },
       play: function(key, volume) {
         if (!this.ctx) this.init();

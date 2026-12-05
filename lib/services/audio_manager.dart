@@ -27,7 +27,7 @@ class AudioManager {
     try {
       if (kIsWeb) {
         initWebAudioEngine();
-        _preloadActiveWebNotes();
+        await _preloadActiveWebNotes();
       } else {
         // Set global low-latency game sonification mode for Android native
         await AudioPlayer.global.setAudioContext(AudioContext(
@@ -53,16 +53,16 @@ class AudioManager {
     }
   }
 
-  void _preloadActiveWebNotes() {
+  Future<void> _preloadActiveWebNotes() async {
     if (!kIsWeb) return;
     if (!_sideNote.isNone && _sideNote.assetPath != null) {
-      preloadWebNote(_sideNote.id, _sideNote.assetPath!);
+      await preloadWebNote(_sideNote.id, _sideNote.assetPath!);
     }
     if (!_forwardNote.isNone && _forwardNote.assetPath != null) {
-      preloadWebNote(_forwardNote.id, _forwardNote.assetPath!);
+      await preloadWebNote(_forwardNote.id, _forwardNote.assetPath!);
     }
     if (!_backwardNote.isNone && _backwardNote.assetPath != null) {
-      preloadWebNote(_backwardNote.id, _backwardNote.assetPath!);
+      await preloadWebNote(_backwardNote.id, _backwardNote.assetPath!);
     }
   }
 
@@ -70,7 +70,7 @@ class AudioManager {
   Future<void> unlockWebAudio() async {
     if (kIsWeb) {
       initWebAudioEngine();
-      _preloadActiveWebNotes();
+      await _preloadActiveWebNotes();
       return;
     }
 
