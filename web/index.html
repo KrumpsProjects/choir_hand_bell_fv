@@ -22,7 +22,7 @@
   <title>choir_hand_bell</title>
   <link rel="manifest" href="manifest.json">
 
-  <!-- iOS Safari Motion Permission & Web Audio Unlock Helpers -->
+  <!-- iOS Safari Motion Permission & Web Audio API Engine Helpers -->
   <script>
     window.requestIosMotionPermission = function() {
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
@@ -32,24 +32,53 @@
       }
     };
 
-    window.unlockIosAudio = function() {
-      try {
-        var AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (AudioContextClass) {
-          if (!window.globalAudioCtx) {
-            window.globalAudioCtx = new AudioContextClass();
+    window.webAudioEngine = {
+      ctx: null,
+      buffers: {},
+      init: function() {
+        if (!this.ctx) {
+          var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            this.ctx = new AudioContextClass();
           }
-          if (window.globalAudioCtx.state === 'suspended') {
-            window.globalAudioCtx.resume();
-          }
-          var buffer = window.globalAudioCtx.createBuffer(1, 1, 22050);
-          var source = window.globalAudioCtx.createBufferSource();
-          source.buffer = buffer;
-          source.connect(window.globalAudioCtx.destination);
-          source.start(0);
         }
-      } catch (e) {
-        console.log('Audio unlock exception:', e);
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      loadBuffer: function(key, url) {
+        var self = this;
+        if (!self.ctx) self.init();
+        if (self.buffers[key]) return; // Already in RAM
+        fetch(url)
+          .then(function(res) { return res.arrayBuffer(); })
+          .then(function(data) {
+            if (self.ctx) {
+              self.ctx.decodeAudioData(data, function(buffer) {
+                self.buffers[key] = buffer;
+                console.log('Web Audio RAM decoded note:', key);
+              });
+            }
+          })
+          .catch(function(err) { console.log('Web Audio load err:', key, err); });
+      },
+      play: function(key, volume) {
+        if (!this.ctx) this.init();
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        var buffer = this.buffers[key];
+        if (!buffer) {
+          console.log('Web Audio buffer not in RAM yet for:', key);
+          return;
+        }
+        var source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        var gainNode = this.ctx.createGain();
+        gainNode.gain.value = (volume !== undefined && volume !== null) ? volume : 1.0;
+        source.connect(gainNode);
+        gainNode.connect(this.ctx.destination);
+        source.start(0);
       }
     };
   </script>
