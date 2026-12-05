@@ -3,8 +3,8 @@ import 'dart:js_interop';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-@JS('window.webAudioEngine.init')
-external void _initWebAudio();
+@JS('window.webAudioEngine.initCtxOnUserGesture')
+external void _initCtxOnUserGesture();
 
 @JS('window.webAudioEngine.loadBufferBytes')
 external void _loadWebBufferBytes(JSString key, JSUint8Array bytes, JSString assetPath);
@@ -17,7 +17,7 @@ external JSString? _getWebAudioLogs();
 
 void initWebAudioEngine() {
   try {
-    _initWebAudio();
+    _initCtxOnUserGesture();
   } catch (_) {}
 }
 

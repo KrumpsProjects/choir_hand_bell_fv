@@ -33,7 +33,7 @@
   <title>choir_hand_bell v1.0.3</title>
   <link rel="manifest" href="manifest.json">
 
-  <!-- iOS Safari Motion Permission & Web Audio Diagnostic Engine -->
+  <!-- iOS Safari Motion Permission & Web Audio Engine Helpers -->
   <script>
     window.requestIosMotionPermission = function() {
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
@@ -46,6 +46,7 @@
     window.webAudioEngine = {
       ctx: null,
       buffers: {},
+      pendingBytes: {},
       audioElements: {},
       logs: [],
       log: function(msg) {
@@ -58,101 +59,117 @@
       getLogs: function() {
         return this.logs.join('\n');
       },
-      init: function() {
+      // Call ONLY inside active native user touch gesture (click/touchstart/touchend)
+      initCtxOnUserGesture: function() {
         if (!this.ctx) {
           var AudioContextClass = window.AudioContext || window.webkitAudioContext;
           if (AudioContextClass) {
             this.ctx = new AudioContextClass();
-            this.log('AudioContext created. Initial state: ' + this.ctx.state);
+            this.log('Created AudioContext on User Gesture! State: ' + this.ctx.state);
           } else {
             this.log('ERROR: AudioContext API not supported');
           }
         }
         if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
-          this.log('ctx.resume() called. State: ' + this.ctx.state);
+          var self = this;
+          this.ctx.resume().then(function() {
+            self.log('ctx.resume() resolved -> state: ' + self.ctx.state);
+          }).catch(function(e) {
+            self.log('ctx.resume() catch: ' + e);
+          });
         }
+        this._decodePendingBuffers();
       },
       loadBufferBytes: function(key, uint8Array, assetPath) {
         var self = this;
-        if (!self.ctx) self.init();
 
-        // Create fallback HTML5 Audio Element
+        // Store HTML5 Audio Element as fallback
         if (assetPath && !self.audioElements[key]) {
           try {
             var audio = new Audio('assets/' + assetPath);
             audio.preload = 'auto';
             self.audioElements[key] = audio;
-            self.log('HTML5 fallback created for [' + key + ']');
-          } catch (e) {
-            self.log('HTML5 audio create err: ' + e);
-          }
+          } catch (e) {}
         }
 
         if (self.buffers[key]) return; // Already decoded in RAM
 
         try {
-          // Copy ArrayBuffer cleanly to prevent Safari detachment errors
           var rawBuffer = uint8Array.buffer.slice(uint8Array.byteOffset, uint8Array.byteOffset + uint8Array.byteLength);
           var cleanBuffer = rawBuffer.slice(0);
+          self.pendingBytes[key] = cleanBuffer;
+          self.log('Cached pending bytes for [' + key + '] (' + cleanBuffer.byteLength + ' bytes)');
 
-          if (self.ctx) {
-            self.log('Decoding bytes for [' + key + '] (' + cleanBuffer.byteLength + ' bytes)...');
+          // If AudioContext was already created in running state, decode immediately
+          if (self.ctx && self.ctx.state === 'running') {
+            self._decodePendingBuffers();
+          }
+        } catch (e) {
+          self.log('loadBufferBytes exception [' + key + ']: ' + e);
+        }
+      },
+      _decodePendingBuffers: function() {
+        var self = this;
+        if (!self.ctx) return;
+
+        Object.keys(self.pendingBytes).forEach(function(key) {
+          var cleanBuffer = self.pendingBytes[key];
+          if (!cleanBuffer || self.buffers[key]) return;
+
+          self.log('Decoding pending note [' + key + '] (' + cleanBuffer.byteLength + ' bytes)...');
+          try {
             var decodePromise = self.ctx.decodeAudioData(
               cleanBuffer,
               function(buffer) {
                 self.buffers[key] = buffer;
+                delete self.pendingBytes[key];
                 self.log('DECODE SUCCESS [' + key + ']: ' + buffer.duration.toFixed(2) + 's');
               },
               function(err) {
-                self.log('DECODE ERROR [' + key + ']: ' + (err || 'unknown'));
+                self.log('DECODE ERR [' + key + ']: ' + (err || 'unknown'));
               }
             );
             if (decodePromise && typeof decodePromise.then === 'function') {
               decodePromise.then(function(buffer) {
                 if (buffer) {
                   self.buffers[key] = buffer;
+                  delete self.pendingBytes[key];
                   self.log('DECODE PROMISE SUCCESS [' + key + ']: ' + buffer.duration.toFixed(2) + 's');
                 }
-              }).catch(function(err) {
-                self.log('DECODE PROMISE CATCH [' + key + ']: ' + err);
-              });
+              }).catch(function(err) {});
             }
+          } catch (e) {
+            self.log('decodeAudioData exception [' + key + ']: ' + e);
           }
-        } catch (e) {
-          self.log('loadBufferBytes exception [' + key + ']: ' + e);
-        }
+        });
       },
       play: function(key, volume) {
-        if (!this.ctx) this.init();
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
-          this.log('play(' + key + '): ctx was suspended -> resume() triggered. State: ' + this.ctx.state);
-        }
+        var self = this;
+        if (!self.ctx) self.initCtxOnUserGesture();
 
         var targetVol = (volume !== undefined && volume !== null) ? volume : 1.0;
-        var buffer = this.buffers[key];
+        var buffer = self.buffers[key];
 
-        if (buffer && this.ctx) {
+        if (buffer && self.ctx) {
           try {
-            var source = this.ctx.createBufferSource();
+            var source = self.ctx.createBufferSource();
             source.buffer = buffer;
-            var gainNode = this.ctx.createGain();
+            var gainNode = self.ctx.createGain();
             gainNode.gain.value = targetVol;
             source.connect(gainNode);
-            gainNode.connect(this.ctx.destination);
+            gainNode.connect(self.ctx.destination);
             source.start(0);
-            this.log('PLAY BUFFER SUCCESS [' + key + '] vol=' + targetVol.toFixed(2) + ' ctx=' + this.ctx.state);
+            self.log('PLAY BUFFER SUCCESS [' + key + '] vol=' + targetVol.toFixed(2) + ' ctx=' + self.ctx.state);
             return;
           } catch (e) {
-            this.log('PLAY BUFFER ERROR [' + key + ']: ' + e);
+            self.log('PLAY BUFFER ERR [' + key + ']: ' + e);
           }
         } else {
-          this.log('PLAY BUFFER MISSING [' + key + '] in RAM (buffer=' + (!!buffer) + ', ctx=' + (!!this.ctx) + ')');
+          self.log('PLAY BUFFER MISSING [' + key + '] (hasBuffer=' + (!!buffer) + ', ctxState=' + (self.ctx ? self.ctx.state : 'null') + ')');
         }
 
-        // Fallback: HTML5 Audio Element
-        var audioEl = this.audioElements[key];
+        // Fallback HTML5 Audio Element
+        var audioEl = self.audioElements[key];
         if (audioEl) {
           try {
             audioEl.currentTime = 0;
@@ -163,27 +180,23 @@
                 if (window.webAudioEngine) window.webAudioEngine.log('HTML5 play catch [' + key + ']: ' + err);
               });
             }
-            this.log('PLAY HTML5 FALLBACK [' + key + ']');
+            self.log('PLAY HTML5 FALLBACK [' + key + ']');
           } catch (e) {
-            this.log('PLAY HTML5 ERROR [' + key + ']: ' + e);
+            self.log('PLAY HTML5 ERR [' + key + ']: ' + e);
           }
         }
       }
     };
 
-    // Attach native DOM touch listeners on window to force AudioContext resume in iOS Safari
-    var forceAudioResume = function() {
+    // Attach native DOM touch listeners on window to instantiate and resume AudioContext strictly inside user gestures
+    var handleUserTouchGesture = function(evt) {
       if (window.webAudioEngine) {
-        window.webAudioEngine.init();
-        if (window.webAudioEngine.ctx && window.webAudioEngine.ctx.state === 'suspended') {
-          window.webAudioEngine.ctx.resume();
-          window.webAudioEngine.log('Touch gesture triggered ctx.resume() -> state: ' + window.webAudioEngine.ctx.state);
-        }
+        window.webAudioEngine.initCtxOnUserGesture();
       }
     };
-    window.addEventListener('touchstart', forceAudioResume, { passive: true });
-    window.addEventListener('touchend', forceAudioResume, { passive: true });
-    window.addEventListener('click', forceAudioResume, { passive: true });
+    window.addEventListener('touchstart', handleUserTouchGesture, { passive: true });
+    window.addEventListener('touchend', handleUserTouchGesture, { passive: true });
+    window.addEventListener('click', handleUserTouchGesture, { passive: true });
   </script>
 </head>
 <body>
