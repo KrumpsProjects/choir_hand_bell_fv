@@ -8,7 +8,6 @@ class DirectionCard extends StatelessWidget {
   final NoteSample selectedNote;
   final ValueChanged<NoteSample?> onNoteChanged;
   final VoidCallback onTestPressed;
-  final bool isTriggered;
 
   const DirectionCard({
     super.key,
@@ -16,7 +15,6 @@ class DirectionCard extends StatelessWidget {
     required this.selectedNote,
     required this.onNoteChanged,
     required this.onTestPressed,
-    this.isTriggered = false,
   });
 
   String get _directionScriptTitle {
@@ -47,24 +45,15 @@ class DirectionCard extends StatelessWidget {
           const SizedBox(height: 6),
 
           // Dropdown Container
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
+          Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
             decoration: BoxDecoration(
-              color: isTriggered ? dirColor.withValues(alpha: 0.25) : HandbellTheme.cardSurfaceBlue,
+              color: HandbellTheme.cardSurfaceBlue,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: isTriggered ? dirColor : HandbellTheme.cardBorderBlue,
-                width: isTriggered ? 2.5 : 1.2,
+                color: HandbellTheme.cardBorderBlue,
+                width: 1.2,
               ),
-              boxShadow: [
-                if (isTriggered)
-                  BoxShadow(
-                    color: dirColor.withValues(alpha: 0.5),
-                    blurRadius: 14,
-                    spreadRadius: 2,
-                  ),
-              ],
             ),
             child: Row(
               children: [
@@ -75,12 +64,6 @@ class DirectionCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: dirColor,
                     shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: dirColor.withValues(alpha: 0.6),
-                        blurRadius: 6,
-                      ),
-                    ],
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -141,9 +124,9 @@ class DirectionCard extends StatelessWidget {
                 IconButton(
                   onPressed: onTestPressed,
                   tooltip: 'Test Ring Sound',
-                  icon: Icon(
+                  icon: const Icon(
                     Icons.notifications_active_rounded,
-                    color: isTriggered ? dirColor : HandbellTheme.goldAccent,
+                    color: HandbellTheme.goldAccent,
                     size: 22,
                   ),
                 ),

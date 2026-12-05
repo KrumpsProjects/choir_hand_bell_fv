@@ -1,13 +1,12 @@
 import 'dart:async';
 import 'dart:js_interop';
-import 'dart:js_interop_unsafe';
 import 'package:flutter/foundation.dart';
 import 'package:web/web.dart' as web;
 import 'motion_event.dart';
 import 'motion_service_stub.dart';
 
-@JS('DeviceMotionEvent.requestPermission')
-external JSPromise<JSString>? _requestDeviceMotionPermission();
+@JS('window.requestIosMotionPermission')
+external JSPromise<JSString>? _requestIosMotionPermission();
 
 class WebMotionService implements MotionService {
   final _controller = StreamController<MotionAccelEvent>.broadcast();
@@ -26,24 +25,20 @@ class WebMotionService implements MotionService {
     try {
       _status = 'Requesting Web Motion Permission...';
 
-      // Check if iOS Safari DeviceMotionEvent.requestPermission exists
-      if (_hasDeviceMotionPermissionFunction()) {
-        final promise = _requestDeviceMotionPermission();
-        if (promise != null) {
-          final resultJS = await promise.toDart;
-          final result = resultJS.toDart;
-          if (result == 'granted') {
-            _status = 'Permission Granted. Starting Web Sensors...';
-            start();
-            return true;
-          } else {
-            _status = 'Permission Denied ($result)';
-            return false;
-          }
+      final promise = _requestIosMotionPermission();
+      if (promise != null) {
+        final resultJS = await promise.toDart;
+        final result = resultJS.toDart;
+        if (result == 'granted') {
+          _status = 'Permission Granted. Starting Web Sensors...';
+          start();
+          return true;
+        } else {
+          _status = 'Permission Denied ($result)';
+          return false;
         }
       }
 
-      // Standard Android Chrome or browsers without explicit requestPermission function
       _status = 'Permission Granted (Standard Web). Starting...';
       start();
       return true;
@@ -53,19 +48,6 @@ class WebMotionService implements MotionService {
       start();
       return true;
     }
-  }
-
-  bool _hasDeviceMotionPermissionFunction() {
-    try {
-      final windowObj = web.window as JSObject;
-      if (windowObj.hasProperty('DeviceMotionEvent'.toJS).toDart) {
-        final deviceMotionEvent = windowObj.getProperty('DeviceMotionEvent'.toJS) as JSObject?;
-        if (deviceMotionEvent != null) {
-          return deviceMotionEvent.hasProperty('requestPermission'.toJS).toDart;
-        }
-      }
-    } catch (_) {}
-    return false;
   }
 
   @override
@@ -79,14 +61,14 @@ class WebMotionService implements MotionService {
 
         // Primary: linear acceleration (without gravity)
         final accel = motionEvent.acceleration;
-        if (accel != null) {
+        if (accel != null && (accel.x != null || accel.y != null || accel.z != null)) {
           x = accel.x;
           y = accel.y;
           z = accel.z;
         }
 
         // Fallback: acceleration Including Gravity if linear accel is unpopulated
-        if ((x == null || y == null || z == null) || (x == 0 && y == 0 && z == 0)) {
+        if (x == null || y == null || z == null) {
           final accelGrav = motionEvent.accelerationIncludingGravity;
           if (accelGrav != null) {
             x = accelGrav.x;

@@ -40,9 +40,6 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
 
   MotionData? _currentMotion;
   SwingTriggerEvent? _lastTrigger;
-  SwingDirection? _activeHighlightDirection;
-  Timer? _highlightTimer;
-
   bool _isSensorAvailable = false;
 
   @override
@@ -77,11 +74,11 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
   }
 
   Future<void> _handleEnableWebMotionAndAudio() async {
-    // 1. Play quick sound to unlock Web Audio Context
-    await _audioManager.testNoteSound(_audioManager.sideNote);
-
-    // 2. Request iOS / Web Motion Permissions and start listening
+    // 1. Request iOS / Web Motion Permissions synchronously FIRST on user tap
     await _swingDetector.requestWebMotionPermission();
+
+    // 2. Play quick test sound to unlock Web Audio API Context
+    await _audioManager.testNoteSound(_audioManager.sideNote);
 
     if (mounted) {
       setState(() {
@@ -97,17 +94,6 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
     if (mounted) {
       setState(() {
         _lastTrigger = event;
-        _activeHighlightDirection = event.direction;
-      });
-
-      // Clear visual glow after 400ms
-      _highlightTimer?.cancel();
-      _highlightTimer = Timer(const Duration(milliseconds: 400), () {
-        if (mounted) {
-          setState(() {
-            _activeHighlightDirection = null;
-          });
-        }
       });
     }
   }
@@ -216,7 +202,6 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
 
   @override
   void dispose() {
-    _highlightTimer?.cancel();
     _swingDetector.dispose();
     _audioManager.dispose();
     super.dispose();
@@ -257,7 +242,6 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
               DirectionCard(
                 direction: SwingDirection.side,
                 selectedNote: _audioManager.sideNote,
-                isTriggered: _activeHighlightDirection == SwingDirection.side,
                 onNoteChanged: (newNote) {
                   if (newNote != null) {
                     setState(() {
@@ -272,7 +256,6 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
               DirectionCard(
                 direction: SwingDirection.forward,
                 selectedNote: _audioManager.forwardNote,
-                isTriggered: _activeHighlightDirection == SwingDirection.forward,
                 onNoteChanged: (newNote) {
                   if (newNote != null) {
                     setState(() {
@@ -287,7 +270,6 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
               DirectionCard(
                 direction: SwingDirection.backward,
                 selectedNote: _audioManager.backwardNote,
-                isTriggered: _activeHighlightDirection == SwingDirection.backward,
                 onNoteChanged: (newNote) {
                   if (newNote != null) {
                     setState(() {
@@ -309,9 +291,7 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
               ),
 
               // 4. Parchment Phone Directions Diagram
-              PhoneDiagramWidget(
-                activeDirection: _activeHighlightDirection,
-              ),
+              const PhoneDiagramWidget(),
 
               // 5. Compact Motion Dashboard at Bottom with Web Gate & Debug Line
               MotionDashboard(
