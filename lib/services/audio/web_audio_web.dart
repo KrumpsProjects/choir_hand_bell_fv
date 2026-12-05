@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 external void _initWebAudio();
 
 @JS('window.webAudioEngine.loadBufferBytes')
-external void _loadWebBufferBytes(JSString key, JSUint8Array bytes);
+external void _loadWebBufferBytes(JSString key, JSUint8Array bytes, JSString assetPath);
 
 @JS('window.webAudioEngine.play')
 external void _playWebBuffer(JSString key, JSNumber volume);
@@ -22,7 +22,7 @@ Future<void> preloadWebNote(String key, String assetPath) async {
   try {
     final ByteData data = await rootBundle.load('assets/$assetPath');
     final Uint8List bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-    _loadWebBufferBytes(key.toJS, bytes.toJS);
+    _loadWebBufferBytes(key.toJS, bytes.toJS, assetPath.toJS);
   } catch (e) {
     debugPrint('preloadWebNote error for $key ($assetPath): $e');
   }

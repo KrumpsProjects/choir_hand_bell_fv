@@ -22,7 +22,7 @@
   <title>choir_hand_bell</title>
   <link rel="manifest" href="manifest.json">
 
-  <!-- iOS Safari Motion Permission & Web Audio API Engine Helpers -->
+  <!-- iOS Safari Motion Permission & Dual Web Audio API Engine Helpers -->
   <script>
     window.requestIosMotionPermission = function() {
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
@@ -35,6 +35,7 @@
     window.webAudioEngine = {
       ctx: null,
       buffers: {},
+      audioElements: {},
       init: function() {
         if (!this.ctx) {
           var AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -46,20 +47,39 @@
           this.ctx.resume();
         }
       },
-      loadBufferBytes: function(key, uint8Array) {
+      loadBufferBytes: function(key, uint8Array, assetPath) {
         var self = this;
         if (!self.ctx) self.init();
-        if (self.buffers[key]) return; // Already in RAM
+
+        // Create fallback HTML5 Audio Element
+        if (assetPath && !self.audioElements[key]) {
+          try {
+            var audio = new Audio('assets/' + assetPath);
+            audio.preload = 'auto';
+            self.audioElements[key] = audio;
+          } catch (e) {}
+        }
+
+        if (self.buffers[key]) return; // Already decoded in RAM
 
         try {
           var arrayBuffer = uint8Array.buffer.slice(uint8Array.byteOffset, uint8Array.byteOffset + uint8Array.byteLength);
           if (self.ctx) {
-            self.ctx.decodeAudioData(arrayBuffer, function(buffer) {
-              self.buffers[key] = buffer;
-              console.log('Web Audio RAM decoded note from rootBundle:', key);
-            }, function(err) {
-              console.log('Web Audio decodeAudioData error for:', key, err);
-            });
+            var decodePromise = self.ctx.decodeAudioData(
+              arrayBuffer,
+              function(buffer) {
+                self.buffers[key] = buffer;
+                console.log('Web Audio RAM decoded note:', key);
+              },
+              function(err) {
+                console.log('Web Audio decode err:', key, err);
+              }
+            );
+            if (decodePromise && typeof decodePromise.then === 'function') {
+              decodePromise.then(function(buffer) {
+                if (buffer) self.buffers[key] = buffer;
+              }).catch(function(err) {});
+            }
           }
         } catch (e) {
           console.log('Web Audio loadBufferBytes exception:', key, e);
@@ -70,20 +90,52 @@
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume();
         }
+
+        var targetVol = (volume !== undefined && volume !== null) ? volume : 1.0;
         var buffer = this.buffers[key];
-        if (!buffer) {
-          console.log('Web Audio buffer not in RAM yet for:', key);
-          return;
+
+        if (buffer && this.ctx) {
+          try {
+            var source = this.ctx.createBufferSource();
+            source.buffer = buffer;
+            var gainNode = this.ctx.createGain();
+            gainNode.gain.value = targetVol;
+            source.connect(gainNode);
+            gainNode.connect(this.ctx.destination);
+            source.start(0);
+            return;
+          } catch (e) {
+            console.log('Web Audio Source start err:', key, e);
+          }
         }
-        var source = this.ctx.createBufferSource();
-        source.buffer = buffer;
-        var gainNode = this.ctx.createGain();
-        gainNode.gain.value = (volume !== undefined && volume !== null) ? volume : 1.0;
-        source.connect(gainNode);
-        gainNode.connect(this.ctx.destination);
-        source.start(0);
+
+        // Fallback: HTML5 Audio Element
+        var audioEl = this.audioElements[key];
+        if (audioEl) {
+          try {
+            audioEl.currentTime = 0;
+            audioEl.volume = targetVol;
+            var playPromise = audioEl.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+              playPromise.catch(function(err) { console.log('HTML5 audio play err:', key, err); });
+            }
+          } catch (e) {}
+        }
       }
     };
+
+    // Attach native DOM touch listeners on window to force AudioContext resume in iOS Safari
+    var forceAudioResume = function() {
+      if (window.webAudioEngine) {
+        window.webAudioEngine.init();
+        if (window.webAudioEngine.ctx && window.webAudioEngine.ctx.state === 'suspended') {
+          window.webAudioEngine.ctx.resume();
+        }
+      }
+    };
+    window.addEventListener('touchstart', forceAudioResume, { passive: true });
+    window.addEventListener('touchend', forceAudioResume, { passive: true });
+    window.addEventListener('click', forceAudioResume, { passive: true });
   </script>
 </head>
 <body>
