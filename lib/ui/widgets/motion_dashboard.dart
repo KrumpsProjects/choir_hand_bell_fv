@@ -27,7 +27,7 @@ class MotionDashboard extends StatefulWidget {
 }
 
 class _MotionDashboardState extends State<MotionDashboard> {
-  bool _showAudioLogs = false;
+  bool _showAudioLogs = true;
 
   @override
   Widget build(BuildContext context) {

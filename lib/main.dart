@@ -133,7 +133,7 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
                       border: Border.all(color: HandbellTheme.goldAccent.withValues(alpha: 0.4)),
                     ),
                     child: const Text(
-                      'App Version: v1.0.2 (Build 2026.12.04)',
+                      'App Version: v1.0.3 (Build 2026.12.05)',
                       style: TextStyle(
                         fontSize: 11,
                         color: HandbellTheme.goldAccent,

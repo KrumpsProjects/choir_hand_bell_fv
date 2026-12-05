@@ -10,6 +10,17 @@
   <!-- Mobile Viewport & PWA Optimization -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 
+  <!-- Unregister Stale PWA Service Workers -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        for (let registration of registrations) {
+          registration.unregister();
+        }
+      });
+    }
+  </script>
+
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -19,7 +30,7 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>choir_hand_bell</title>
+  <title>choir_hand_bell v1.0.3</title>
   <link rel="manifest" href="manifest.json">
 
   <!-- iOS Safari Motion Permission & Web Audio Diagnostic Engine -->
@@ -41,7 +52,7 @@
         var t = new Date().toISOString().substring(11, 19);
         var entry = '[' + t + '] ' + msg;
         this.logs.push(entry);
-        if (this.logs.length > 25) this.logs.shift();
+        if (this.logs.length > 30) this.logs.shift();
         console.log('[WebAudioLog]', entry);
       },
       getLogs: function() {
