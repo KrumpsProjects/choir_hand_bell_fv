@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../services/swing_detector.dart';
 import '../../models/swing_direction.dart';
@@ -7,12 +8,16 @@ class MotionDashboard extends StatelessWidget {
   final MotionData? motionData;
   final SwingTriggerEvent? lastTrigger;
   final bool isSensorActive;
+  final String statusMessage;
+  final VoidCallback? onEnableWebMotion;
 
   const MotionDashboard({
     super.key,
     required this.motionData,
     required this.lastTrigger,
     required this.isSensorActive,
+    required this.statusMessage,
+    this.onEnableWebMotion,
   });
 
   @override
@@ -33,6 +38,34 @@ class MotionDashboard extends StatelessWidget {
       ),
       child: Column(
         children: [
+          // Web Motion & Audio User Tap Gate Banner (If on Web)
+          if (kIsWeb && onEnableWebMotion != null) ...[
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: onEnableWebMotion,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: HandbellTheme.goldAccent,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                icon: const Icon(Icons.touch_app_rounded, size: 20),
+                label: const Text(
+                  'ENABLE MOTION & SOUND (TAP HERE)',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+
           // Header Row
           Row(
             children: [
@@ -53,7 +86,7 @@ class MotionDashboard extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                isSensorActive ? 'Sensors Active' : 'Web / Touch Mode',
+                isSensorActive ? 'Sensors Active' : 'Waiting Permission',
                 style: TextStyle(
                   fontSize: 10,
                   color: isSensorActive ? Colors.greenAccent : Colors.orangeAccent,
@@ -61,6 +94,36 @@ class MotionDashboard extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 8),
+
+          // Live On-Screen Debug Status Readout Line
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.black45,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: Colors.white10),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.bug_report_rounded, color: Colors.amberAccent, size: 14),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Debug: $statusMessage',
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontFamily: 'monospace',
+                      color: Colors.amberAccent,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
 

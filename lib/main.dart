@@ -7,7 +7,6 @@ import 'ui/theme.dart';
 import 'ui/widgets/direction_card.dart';
 import 'ui/widgets/motion_dashboard.dart';
 import 'ui/widgets/phone_diagram_widget.dart';
-import 'ui/widgets/touch_swing_pad.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -67,7 +66,7 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
       if (mounted) {
         setState(() {
           _currentMotion = motion;
-          if (motion.magnitude > 1.0 && !_isSensorAvailable) {
+          if (motion.magnitude > 0.1 && !_isSensorAvailable) {
             _isSensorAvailable = true;
           }
         });
@@ -75,6 +74,20 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
     };
 
     _swingDetector.startListening();
+  }
+
+  Future<void> _handleEnableWebMotionAndAudio() async {
+    // 1. Play quick sound to unlock Web Audio Context
+    await _audioManager.testNoteSound(_audioManager.sideNote);
+
+    // 2. Request iOS / Web Motion Permissions and start listening
+    await _swingDetector.requestWebMotionPermission();
+
+    if (mounted) {
+      setState(() {
+        _isSensorAvailable = true;
+      });
+    }
   }
 
   void _handleSwingTriggered(SwingTriggerEvent event) {
@@ -97,10 +110,6 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
         }
       });
     }
-  }
-
-  void _handleManualSwipeSwing(SwingDirection direction, double intensity) {
-    _swingDetector.triggerManualSwing(direction, intensity);
   }
 
   void _showSettingsDialog() {
@@ -304,16 +313,13 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
                 activeDirection: _activeHighlightDirection,
               ),
 
-              // 5. Touch & Swipe Simulator
-              TouchSwingPad(
-                onSwipeSwing: _handleManualSwipeSwing,
-              ),
-
-              // 6. Compact Motion Dashboard at Bottom
+              // 5. Compact Motion Dashboard at Bottom with Web Gate & Debug Line
               MotionDashboard(
                 motionData: _currentMotion,
                 lastTrigger: _lastTrigger,
                 isSensorActive: _isSensorAvailable || _swingDetector.isListening,
+                statusMessage: _swingDetector.sensorStatusMessage,
+                onEnableWebMotion: _handleEnableWebMotionAndAudio,
               ),
 
               const SizedBox(height: 16),

@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
-import 'package:sensors_plus/sensors_plus.dart';
 import '../models/swing_direction.dart';
+import 'motion/motion_event.dart';
+import 'motion/motion_service.dart';
 
 enum DetectorState {
   idle,
@@ -52,7 +53,8 @@ class SwingDetector {
     this.stopRatio = 0.70,
   });
 
-  StreamSubscription<UserAccelerometerEvent>? _accelSub;
+  late final MotionService _motionService = getMotionService();
+  StreamSubscription<MotionAccelEvent>? _accelSub;
 
   bool _isSwinging = false;
   double _currentPeakMag = 0.0;
@@ -64,6 +66,8 @@ class SwingDetector {
     if (!_isSwinging) return DetectorState.idle;
     return DetectorState.accelerating;
   }
+
+  String get sensorStatusMessage => _motionService.statusMessage;
 
   // Callbacks
   void Function(SwingTriggerEvent event)? onSwingTriggered;
@@ -77,10 +81,8 @@ class SwingDetector {
     _isListening = true;
 
     try {
-      // Use SensorInterval.gameInterval (50Hz / 20ms polling) for zero latency
-      _accelSub = userAccelerometerEventStream(
-        samplingPeriod: SensorInterval.gameInterval,
-      ).listen(
+      _motionService.start();
+      _accelSub = _motionService.accelStream.listen(
         _processAccelerometerEvent,
         onError: (err) {
           debugPrint('SwingDetector sensor error: $err');
@@ -91,20 +93,19 @@ class SwingDetector {
     }
   }
 
-  /// Request web motion sensor permissions (specifically for iOS Safari)
+  /// Request web motion sensor permissions (specifically for iOS Safari / Android Web)
   Future<bool> requestWebMotionPermission() async {
-    if (kIsWeb) {
-      debugPrint('Requesting web motion sensor permissions...');
-      stopListening();
+    final granted = await _motionService.requestPermission();
+    if (granted) {
       startListening();
-      return true;
     }
-    return true;
+    return granted;
   }
 
   void stopListening() {
     _accelSub?.cancel();
     _accelSub = null;
+    _motionService.stop();
     _isListening = false;
     _resetState();
   }
@@ -117,7 +118,7 @@ class SwingDetector {
     _peakZ = 0.0;
   }
 
-  void _processAccelerometerEvent(UserAccelerometerEvent event) {
+  void _processAccelerometerEvent(MotionAccelEvent event) {
     final x = event.x;
     final y = event.y;
     final z = event.z;
