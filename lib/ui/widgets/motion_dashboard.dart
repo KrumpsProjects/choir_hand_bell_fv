@@ -32,7 +32,6 @@ class _MotionDashboardState extends State<MotionDashboard> {
   @override
   Widget build(BuildContext context) {
     final x = widget.motionData?.x ?? 0.0;
-    final y = widget.motionData?.y ?? 0.0;
     final z = widget.motionData?.z ?? 0.0;
     final mag = widget.motionData?.magnitude ?? 0.0;
     final state = widget.motionData?.state ?? DetectorState.idle;
@@ -47,34 +46,6 @@ class _MotionDashboardState extends State<MotionDashboard> {
       ),
       child: Column(
         children: [
-          // Web Motion & Audio User Tap Gate Banner (If on Web)
-          if (kIsWeb && widget.onEnableWebMotion != null) ...[
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: widget.onEnableWebMotion,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: HandbellTheme.goldAccent,
-                  foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-                icon: const Icon(Icons.touch_app_rounded, size: 20),
-                label: const Text(
-                  'ENABLE MOTION & SOUND (TAP HERE)',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-
           // Header Row
           Row(
             children: [
@@ -176,13 +147,12 @@ class _MotionDashboardState extends State<MotionDashboard> {
             ),
           ],
 
-          // Compact Vectors Row
+          // Compact Vectors Row (X, Z, and XZ Magnitude)
           Row(
             children: [
-              _buildCompactBadge('X', x, HandbellTheme.sideCyan),
-              _buildCompactBadge('Y', y, Colors.purpleAccent),
-              _buildCompactBadge('Z', z, z >= 0 ? HandbellTheme.backwardRed : HandbellTheme.forwardGreen),
-              _buildCompactBadge('Mag', mag, HandbellTheme.goldAccent),
+              _buildCompactBadge('X (Side)', x, HandbellTheme.sideCyan),
+              _buildCompactBadge('Z (Fwd/Back)', z, z >= 0 ? HandbellTheme.backwardRed : HandbellTheme.forwardGreen),
+              _buildCompactBadge('Mag (XZ)', mag, HandbellTheme.goldAccent),
             ],
           ),
           const SizedBox(height: 6),

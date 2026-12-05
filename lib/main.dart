@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'models/swing_direction.dart';
 import 'services/swing_detector.dart';
@@ -258,6 +259,32 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Top Activate Motion & Sound Gate Button (Disappears when enabled)
+              if (kIsWeb && !_isSensorAvailable) ...[
+                Padding(
+                  padding: const EdgeInsets.only(left: 20.0, right: 20.0, top: 12.0, bottom: 4.0),
+                  child: ElevatedButton.icon(
+                    onPressed: _handleEnableWebMotionAndAudio,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: HandbellTheme.goldAccent,
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    icon: const Icon(Icons.touch_app_rounded, size: 22),
+                    label: const Text(
+                      'ACTIVATE MOTION & SOUND (TAP HERE)',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
 
               // 1. Side Swing Dropdown
