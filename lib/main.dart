@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'models/swing_direction.dart';
 import 'services/swing_detector.dart';
 import 'services/audio_manager.dart';
@@ -114,10 +114,10 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: HandbellTheme.cardSurface,
+              backgroundColor: HandbellTheme.cardSurfaceBlue,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                side: const BorderSide(color: HandbellTheme.cardBorder),
+                side: const BorderSide(color: HandbellTheme.cardBorderBlue),
               ),
               title: Row(
                 children: [
@@ -221,9 +221,16 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
           'Choir Hand Bell',
           style: HandbellTheme.scriptHeaderStyle,
         ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(6.0),
+          child: Container(
+            height: 6.0,
+            color: HandbellTheme.goldAccent,
+          ),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.tune_rounded, color: HandbellTheme.goldAccent),
+            icon: const Icon(Icons.tune_rounded, color: Color(0xFF111111)),
             tooltip: 'Sensitivity Settings',
             onPressed: _showSettingsDialog,
           ),
@@ -235,12 +242,9 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Direction Diagram Visual
-              PhoneDiagramWidget(
-                activeDirection: _activeHighlightDirection,
-              ),
+              const SizedBox(height: 12),
 
-              // Directional Note Selector Cards
+              // 1. Side Swing Dropdown
               DirectionCard(
                 direction: SwingDirection.side,
                 selectedNote: _audioManager.sideNote,
@@ -255,6 +259,7 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
                 onTestPressed: () => _audioManager.testNoteSound(_audioManager.sideNote),
               ),
 
+              // 2. Forward Swing Dropdown
               DirectionCard(
                 direction: SwingDirection.forward,
                 selectedNote: _audioManager.forwardNote,
@@ -269,6 +274,7 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
                 onTestPressed: () => _audioManager.testNoteSound(_audioManager.forwardNote),
               ),
 
+              // 3. Backward Swing Dropdown
               DirectionCard(
                 direction: SwingDirection.backward,
                 selectedNote: _audioManager.backwardNote,
@@ -283,12 +289,27 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
                 onTestPressed: () => _audioManager.testNoteSound(_audioManager.backwardNote),
               ),
 
-              // Touch & Swipe Bell Simulator
+              // Helper Script Instruction Banner
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
+                child: Text(
+                  'Rapid ring works on side to side. Swing strength effects volume.',
+                  textAlign: TextAlign.center,
+                  style: HandbellTheme.scriptInstructionStyle,
+                ),
+              ),
+
+              // 4. Parchment Phone Directions Diagram
+              PhoneDiagramWidget(
+                activeDirection: _activeHighlightDirection,
+              ),
+
+              // 5. Touch & Swipe Simulator
               TouchSwingPad(
                 onSwipeSwing: _handleManualSwipeSwing,
               ),
 
-              // Motion & Accelerometer Dashboard
+              // 6. Compact Motion Dashboard at Bottom
               MotionDashboard(
                 motionData: _currentMotion,
                 lastTrigger: _lastTrigger,
