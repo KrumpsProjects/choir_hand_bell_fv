@@ -12,6 +12,9 @@ external void _loadWebBufferBytes(JSString key, JSUint8Array bytes, JSString ass
 @JS('window.webAudioEngine.play')
 external void _playWebBuffer(JSString key, JSNumber volume);
 
+@JS('window.webAudioEngine.getLogs')
+external JSString? _getWebAudioLogs();
+
 void initWebAudioEngine() {
   try {
     _initWebAudio();
@@ -32,4 +35,14 @@ void playWebNote(String key, double volume) {
   try {
     _playWebBuffer(key.toJS, volume.toJS);
   } catch (_) {}
+}
+
+String getWebAudioLogs() {
+  try {
+    final logsJS = _getWebAudioLogs();
+    if (logsJS != null) {
+      return logsJS.toDart;
+    }
+  } catch (_) {}
+  return 'No Web Audio logs available';
 }

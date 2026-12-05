@@ -114,11 +114,33 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
                 borderRadius: BorderRadius.circular(16),
                 side: const BorderSide(color: HandbellTheme.cardBorderBlue),
               ),
-              title: Row(
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.tune_rounded, color: HandbellTheme.goldAccent),
-                  const SizedBox(width: 8),
-                  const Text('Motion Sensitivity', style: TextStyle(color: Colors.white)),
+                  Row(
+                    children: [
+                      const Icon(Icons.tune_rounded, color: HandbellTheme.goldAccent),
+                      const SizedBox(width: 8),
+                      const Text('Motion Sensitivity', style: TextStyle(color: Colors.white, fontSize: 18)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: HandbellTheme.goldAccent.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: HandbellTheme.goldAccent.withValues(alpha: 0.4)),
+                    ),
+                    child: const Text(
+                      'App Version: v1.0.2 (Build 2026.12.04)',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: HandbellTheme.goldAccent,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
                 ],
               ),
               content: SingleChildScrollView(
@@ -225,7 +247,7 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
         actions: [
           IconButton(
             icon: const Icon(Icons.tune_rounded, color: Color(0xFF111111)),
-            tooltip: 'Sensitivity Settings',
+            tooltip: 'Sensitivity Settings & Version Info',
             onPressed: _showSettingsDialog,
           ),
         ],
@@ -293,12 +315,13 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
               // 4. Parchment Phone Directions Diagram
               const PhoneDiagramWidget(),
 
-              // 5. Compact Motion Dashboard at Bottom with Web Gate & Debug Line
+              // 5. Compact Motion Dashboard at Bottom with Web Gate & On-Screen Audio Logs
               MotionDashboard(
                 motionData: _currentMotion,
                 lastTrigger: _lastTrigger,
                 isSensorActive: _isSensorAvailable || _swingDetector.isListening,
                 statusMessage: _swingDetector.sensorStatusMessage,
+                audioLogs: _audioManager.getAudioLogs(),
                 onEnableWebMotion: _handleEnableWebMotionAndAudio,
               ),
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <base href="$FLUTTER_BASE_HREF">
 
@@ -22,7 +22,7 @@
   <title>choir_hand_bell</title>
   <link rel="manifest" href="manifest.json">
 
-  <!-- iOS Safari Motion Permission & Dual Web Audio API Engine Helpers -->
+  <!-- iOS Safari Motion Permission & Web Audio Diagnostic Engine -->
   <script>
     window.requestIosMotionPermission = function() {
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
@@ -36,15 +36,30 @@
       ctx: null,
       buffers: {},
       audioElements: {},
+      logs: [],
+      log: function(msg) {
+        var t = new Date().toISOString().substring(11, 19);
+        var entry = '[' + t + '] ' + msg;
+        this.logs.push(entry);
+        if (this.logs.length > 25) this.logs.shift();
+        console.log('[WebAudioLog]', entry);
+      },
+      getLogs: function() {
+        return this.logs.join('\n');
+      },
       init: function() {
         if (!this.ctx) {
           var AudioContextClass = window.AudioContext || window.webkitAudioContext;
           if (AudioContextClass) {
             this.ctx = new AudioContextClass();
+            this.log('AudioContext created. Initial state: ' + this.ctx.state);
+          } else {
+            this.log('ERROR: AudioContext API not supported');
           }
         }
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume();
+          this.log('ctx.resume() called. State: ' + this.ctx.state);
         }
       },
       loadBufferBytes: function(key, uint8Array, assetPath) {
@@ -57,38 +72,51 @@
             var audio = new Audio('assets/' + assetPath);
             audio.preload = 'auto';
             self.audioElements[key] = audio;
-          } catch (e) {}
+            self.log('HTML5 fallback created for [' + key + ']');
+          } catch (e) {
+            self.log('HTML5 audio create err: ' + e);
+          }
         }
 
         if (self.buffers[key]) return; // Already decoded in RAM
 
         try {
-          var arrayBuffer = uint8Array.buffer.slice(uint8Array.byteOffset, uint8Array.byteOffset + uint8Array.byteLength);
+          // Copy ArrayBuffer cleanly to prevent Safari detachment errors
+          var rawBuffer = uint8Array.buffer.slice(uint8Array.byteOffset, uint8Array.byteOffset + uint8Array.byteLength);
+          var cleanBuffer = rawBuffer.slice(0);
+
           if (self.ctx) {
+            self.log('Decoding bytes for [' + key + '] (' + cleanBuffer.byteLength + ' bytes)...');
             var decodePromise = self.ctx.decodeAudioData(
-              arrayBuffer,
+              cleanBuffer,
               function(buffer) {
                 self.buffers[key] = buffer;
-                console.log('Web Audio RAM decoded note:', key);
+                self.log('DECODE SUCCESS [' + key + ']: ' + buffer.duration.toFixed(2) + 's');
               },
               function(err) {
-                console.log('Web Audio decode err:', key, err);
+                self.log('DECODE ERROR [' + key + ']: ' + (err || 'unknown'));
               }
             );
             if (decodePromise && typeof decodePromise.then === 'function') {
               decodePromise.then(function(buffer) {
-                if (buffer) self.buffers[key] = buffer;
-              }).catch(function(err) {});
+                if (buffer) {
+                  self.buffers[key] = buffer;
+                  self.log('DECODE PROMISE SUCCESS [' + key + ']: ' + buffer.duration.toFixed(2) + 's');
+                }
+              }).catch(function(err) {
+                self.log('DECODE PROMISE CATCH [' + key + ']: ' + err);
+              });
             }
           }
         } catch (e) {
-          console.log('Web Audio loadBufferBytes exception:', key, e);
+          self.log('loadBufferBytes exception [' + key + ']: ' + e);
         }
       },
       play: function(key, volume) {
         if (!this.ctx) this.init();
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume();
+          this.log('play(' + key + '): ctx was suspended -> resume() triggered. State: ' + this.ctx.state);
         }
 
         var targetVol = (volume !== undefined && volume !== null) ? volume : 1.0;
@@ -103,10 +131,13 @@
             source.connect(gainNode);
             gainNode.connect(this.ctx.destination);
             source.start(0);
+            this.log('PLAY BUFFER SUCCESS [' + key + '] vol=' + targetVol.toFixed(2) + ' ctx=' + this.ctx.state);
             return;
           } catch (e) {
-            console.log('Web Audio Source start err:', key, e);
+            this.log('PLAY BUFFER ERROR [' + key + ']: ' + e);
           }
+        } else {
+          this.log('PLAY BUFFER MISSING [' + key + '] in RAM (buffer=' + (!!buffer) + ', ctx=' + (!!this.ctx) + ')');
         }
 
         // Fallback: HTML5 Audio Element
@@ -117,9 +148,14 @@
             audioEl.volume = targetVol;
             var playPromise = audioEl.play();
             if (playPromise && typeof playPromise.catch === 'function') {
-              playPromise.catch(function(err) { console.log('HTML5 audio play err:', key, err); });
+              playPromise.catch(function(err) {
+                if (window.webAudioEngine) window.webAudioEngine.log('HTML5 play catch [' + key + ']: ' + err);
+              });
             }
-          } catch (e) {}
+            this.log('PLAY HTML5 FALLBACK [' + key + ']');
+          } catch (e) {
+            this.log('PLAY HTML5 ERROR [' + key + ']: ' + e);
+          }
         }
       }
     };
@@ -130,6 +166,7 @@
         window.webAudioEngine.init();
         if (window.webAudioEngine.ctx && window.webAudioEngine.ctx.state === 'suspended') {
           window.webAudioEngine.ctx.resume();
+          window.webAudioEngine.log('Touch gesture triggered ctx.resume() -> state: ' + window.webAudioEngine.ctx.state);
         }
       }
     };

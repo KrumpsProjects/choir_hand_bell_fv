@@ -4,11 +4,12 @@ import '../../services/swing_detector.dart';
 import '../../models/swing_direction.dart';
 import '../theme.dart';
 
-class MotionDashboard extends StatelessWidget {
+class MotionDashboard extends StatefulWidget {
   final MotionData? motionData;
   final SwingTriggerEvent? lastTrigger;
   final bool isSensorActive;
   final String statusMessage;
+  final String audioLogs;
   final VoidCallback? onEnableWebMotion;
 
   const MotionDashboard({
@@ -17,16 +18,24 @@ class MotionDashboard extends StatelessWidget {
     required this.lastTrigger,
     required this.isSensorActive,
     required this.statusMessage,
+    required this.audioLogs,
     this.onEnableWebMotion,
   });
 
   @override
+  State<MotionDashboard> createState() => _MotionDashboardState();
+}
+
+class _MotionDashboardState extends State<MotionDashboard> {
+  bool _showAudioLogs = false;
+
+  @override
   Widget build(BuildContext context) {
-    final x = motionData?.x ?? 0.0;
-    final y = motionData?.y ?? 0.0;
-    final z = motionData?.z ?? 0.0;
-    final mag = motionData?.magnitude ?? 0.0;
-    final state = motionData?.state ?? DetectorState.idle;
+    final x = widget.motionData?.x ?? 0.0;
+    final y = widget.motionData?.y ?? 0.0;
+    final z = widget.motionData?.z ?? 0.0;
+    final mag = widget.motionData?.magnitude ?? 0.0;
+    final state = widget.motionData?.state ?? DetectorState.idle;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 6.0),
@@ -39,11 +48,11 @@ class MotionDashboard extends StatelessWidget {
       child: Column(
         children: [
           // Web Motion & Audio User Tap Gate Banner (If on Web)
-          if (kIsWeb && onEnableWebMotion != null) ...[
+          if (kIsWeb && widget.onEnableWebMotion != null) ...[
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: onEnableWebMotion,
+                onPressed: widget.onEnableWebMotion,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: HandbellTheme.goldAccent,
                   foregroundColor: Colors.black,
@@ -82,14 +91,14 @@ class MotionDashboard extends StatelessWidget {
               const Spacer(),
               CircleAvatar(
                 radius: 4,
-                backgroundColor: isSensorActive ? Colors.greenAccent : Colors.orangeAccent,
+                backgroundColor: widget.isSensorActive ? Colors.greenAccent : Colors.orangeAccent,
               ),
               const SizedBox(width: 6),
               Text(
-                isSensorActive ? 'Sensors Active' : 'Waiting Permission',
+                widget.isSensorActive ? 'Sensors Active' : 'Waiting Permission',
                 style: TextStyle(
                   fontSize: 10,
-                  color: isSensorActive ? Colors.greenAccent : Colors.orangeAccent,
+                  color: widget.isSensorActive ? Colors.greenAccent : Colors.orangeAccent,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -112,7 +121,7 @@ class MotionDashboard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Debug: $statusMessage',
+                    'Debug: ${widget.statusMessage}',
                     style: const TextStyle(
                       fontSize: 10,
                       fontFamily: 'monospace',
@@ -122,10 +131,50 @@ class MotionDashboard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                if (kIsWeb)
+                  InkWell(
+                    onTap: () {
+                      setState(() {
+                        _showAudioLogs = !_showAudioLogs;
+                      });
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text(
+                        _showAudioLogs ? 'Hide Logs' : 'View Logs',
+                        style: const TextStyle(fontSize: 10, color: HandbellTheme.goldAccent, decoration: TextDecoration.underline),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
           const SizedBox(height: 8),
+
+          // Expandable Audio Diagnostics Log Panel
+          if (_showAudioLogs && kIsWeb) ...[
+            Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(maxHeight: 120),
+              padding: const EdgeInsets.all(8),
+              margin: const EdgeInsets.only(bottom: 8),
+              decoration: BoxDecoration(
+                color: Colors.black87,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: HandbellTheme.goldAccent.withValues(alpha: 0.4)),
+              ),
+              child: SingleChildScrollView(
+                child: Text(
+                  widget.audioLogs.isEmpty ? 'No audio logs recorded yet.' : widget.audioLogs,
+                  style: const TextStyle(
+                    fontSize: 9,
+                    fontFamily: 'monospace',
+                    color: Colors.greenAccent,
+                  ),
+                ),
+              ),
+            ),
+          ],
 
           // Compact Vectors Row
           Row(
@@ -147,13 +196,13 @@ class MotionDashboard extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                lastTrigger != null
-                    ? 'Last: ${lastTrigger!.direction.displayName} (${(lastTrigger!.intensity * 100).toInt()}%)'
+                widget.lastTrigger != null
+                    ? 'Last: ${widget.lastTrigger!.direction.displayName} (${(widget.lastTrigger!.intensity * 100).toInt()}%)'
                     : 'Awaiting swing motion...',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: lastTrigger != null ? lastTrigger!.direction.color : Colors.white38,
+                  color: widget.lastTrigger != null ? widget.lastTrigger!.direction.color : Colors.white38,
                 ),
               ),
             ],

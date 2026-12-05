@@ -86,6 +86,13 @@ class AudioManager {
     }
   }
 
+  String getAudioLogs() {
+    if (kIsWeb) {
+      return getWebAudioLogs();
+    }
+    return 'Native Audio Engine Active';
+  }
+
   void setNoteForDirection(SwingDirection direction, NoteSample note) {
     switch (direction) {
       case SwingDirection.side:
