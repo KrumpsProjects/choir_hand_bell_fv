@@ -22,13 +22,34 @@
   <title>choir_hand_bell</title>
   <link rel="manifest" href="manifest.json">
 
-  <!-- iOS Safari Motion Permission Helper -->
+  <!-- iOS Safari Motion Permission & Web Audio Unlock Helpers -->
   <script>
     window.requestIosMotionPermission = function() {
       if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
         return DeviceMotionEvent.requestPermission();
       } else {
         return Promise.resolve('granted');
+      }
+    };
+
+    window.unlockIosAudio = function() {
+      try {
+        var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          if (!window.globalAudioCtx) {
+            window.globalAudioCtx = new AudioContextClass();
+          }
+          if (window.globalAudioCtx.state === 'suspended') {
+            window.globalAudioCtx.resume();
+          }
+          var buffer = window.globalAudioCtx.createBuffer(1, 1, 22050);
+          var source = window.globalAudioCtx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(window.globalAudioCtx.destination);
+          source.start(0);
+        }
+      } catch (e) {
+        console.log('Audio unlock exception:', e);
       }
     };
   </script>

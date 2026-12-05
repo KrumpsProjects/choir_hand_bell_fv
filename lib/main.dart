@@ -77,8 +77,8 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
     // 1. Request iOS / Web Motion Permissions synchronously FIRST on user tap
     await _swingDetector.requestWebMotionPermission();
 
-    // 2. Play quick test sound to unlock Web Audio API Context
-    await _audioManager.testNoteSound(_audioManager.sideNote);
+    // 2. Unlock Web Audio Context and pre-warm player pool on user tap
+    await _audioManager.unlockWebAudio();
 
     if (mounted) {
       setState(() {
