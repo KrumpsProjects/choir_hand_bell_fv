@@ -123,6 +123,7 @@ class SwingDetector {
     final y = event.y;
     final z = event.z;
     // Calculate 2D horizontal X-Z swing magnitude (ignores vertical Y jitter)
+    //final magnitude = sqrt(x * x + y * y + z * z);
     final magnitude = sqrt(x * x + z * z);
 
     _processSwingLogic(x, y, z, magnitude);

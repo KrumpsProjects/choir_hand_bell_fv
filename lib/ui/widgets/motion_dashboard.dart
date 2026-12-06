@@ -151,7 +151,7 @@ class _MotionDashboardState extends State<MotionDashboard> {
           Row(
             children: [
               _buildCompactBadge('X (Side)', x, HandbellTheme.sideCyan),
-              _buildCompactBadge('Z (Fwd/Back)', z, z >= 0 ? HandbellTheme.backwardRed : HandbellTheme.forwardGreen),
+              _buildCompactBadge('Z (Fwd/Back)', z, HandbellTheme.forwardGreen),
               _buildCompactBadge('Mag (XZ)', mag, HandbellTheme.goldAccent),
             ],
           ),

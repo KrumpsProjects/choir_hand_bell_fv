@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'models/swing_direction.dart';
 import 'services/swing_detector.dart';
 import 'services/audio_manager.dart';
@@ -11,6 +12,9 @@ import 'ui/widgets/phone_diagram_widget.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+  ]);
   runApp(const ChoirHandBellApp());
 }
 
