@@ -94,6 +94,13 @@ class _HandbellHomePageState extends State<HandbellHomePage> {
     // 2. Unlock Web Audio Context and pre-warm player pool on user tap
     await _audioManager.unlockWebAudio();
 
+    // 3. Enable screen Wakelock safely on user tap
+    try {
+      await WakelockPlus.enable();
+    } catch (e) {
+      debugPrint('Wakelock enable on gesture exception: $e');
+    }
+
     if (mounted) {
       setState(() {
         _isSensorAvailable = true;

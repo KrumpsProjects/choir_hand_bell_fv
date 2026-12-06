@@ -192,9 +192,11 @@ class SwingDetector {
       return SwingDirection.side;
     } else if (absZ > absX && absZ > absY) {
       // Z is dominant: check sign
-      // Negative Z -> Forward Swing (Z_POS_SWING)
-      // Positive Z -> Backward Swing (Z_NEG_SWING)
-      if (z < 0) {
+      // Note: On iOS devices (iOS Web/Native), Z-axis accelerometer signs are inverted compared to Android
+      final isIOS = defaultTargetPlatform == TargetPlatform.iOS;
+      final isForward = isIOS ? (z > 0) : (z < 0);
+
+      if (isForward) {
         return SwingDirection.forward;
       } else {
         return SwingDirection.backward;
