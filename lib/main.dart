@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'models/swing_direction.dart';
 import 'services/swing_detector.dart';
 import 'services/audio_manager.dart';
@@ -15,6 +16,8 @@ void main() async {
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
   ]);
+  // Prevent screen from dimming or falling asleep
+  await WakelockPlus.enable();
   runApp(const ChoirHandBellApp());
 }
 

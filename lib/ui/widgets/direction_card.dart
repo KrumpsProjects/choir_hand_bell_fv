@@ -20,11 +20,11 @@ class DirectionCard extends StatelessWidget {
   String get _directionScriptTitle {
     switch (direction) {
       case SwingDirection.side:
-        return 'Side Swing (Side-to-Side)';
+        return 'Side Swing (Side)';
       case SwingDirection.forward:
-        return 'Forward Swing (Screen)';
+        return 'Forward Swing (Back)';
       case SwingDirection.backward:
-        return 'Backward Swing (Back)';
+        return 'Backward Swing (Screen)';
     }
   }
 
