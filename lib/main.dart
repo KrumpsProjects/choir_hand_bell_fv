@@ -16,9 +16,15 @@ void main() async {
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
   ]);
-  // Prevent screen from dimming or falling asleep
-  await WakelockPlus.enable();
   runApp(const ChoirHandBellApp());
+
+  if (!kIsWeb) {
+    try {
+      await WakelockPlus.enable();
+    } catch (e) {
+      debugPrint('Wakelock enable exception: $e');
+    }
+  }
 }
 
 class ChoirHandBellApp extends StatelessWidget {
