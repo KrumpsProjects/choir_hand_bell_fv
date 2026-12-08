@@ -6,9 +6,9 @@ import 'audio/web_audio_helper.dart';
 
 class AudioManager {
   // Map assigned note to each swing direction
-  NoteSample _sideNote = NoteSample.findById('low_c');
-  NoteSample _forwardNote = NoteSample.findById('e');
-  NoteSample _backwardNote = NoteSample.findById('g');
+  NoteSample _sideNote = NoteSample.findById('c4');
+  NoteSample _forwardNote = NoteSample.findById('e4');
+  NoteSample _backwardNote = NoteSample.findById('g4');
 
   NoteSample get sideNote => _sideNote;
   NoteSample get forwardNote => _forwardNote;
@@ -78,7 +78,7 @@ class AudioManager {
     for (final player in _playerPool) {
       try {
         await player.setVolume(0.001);
-        await player.play(AssetSource('sounds/low_c.mp3'));
+        await player.play(AssetSource('sounds/c4.mp3'));
         await player.stop();
       } catch (e) {
         debugPrint('Player pool pre-warm exception: $e');

@@ -5,17 +5,17 @@ import 'package:choir_hand_bell/services/swing_detector.dart';
 
 void main() {
   group('NoteSample Tests', () {
-    test('allNotes contains 14 options including None', () {
-      expect(NoteSample.allNotes.length, 14);
+    test('allNotes contains 23 options including None', () {
+      expect(NoteSample.allNotes.length, 23);
       expect(NoteSample.allNotes.first.id, 'none');
       expect(NoteSample.allNotes.first.isNone, true);
     });
 
     test('findById returns correct NoteSample', () {
-      final lowC = NoteSample.findById('low_c');
-      expect(lowC.displayName, 'C Low');
-      expect(lowC.pitchName, 'C4');
-      expect(lowC.assetPath, 'sounds/low_c.mp3');
+      final c4 = NoteSample.findById('c4');
+      expect(c4.displayName, 'C4');
+      expect(c4.pitchName, 'C4');
+      expect(c4.assetPath, 'sounds/c4.mp3');
 
       final unknown = NoteSample.findById('unknown_sample');
       expect(unknown, NoteSample.none);
